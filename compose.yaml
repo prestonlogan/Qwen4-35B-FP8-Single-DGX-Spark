@@ -1,0 +1,56 @@
+name: qwen4-35b-fp8-spark
+
+services:
+  vllm:
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:qwen4-arm64-cu132@sha256:d835af2c76ac370346ada7d8e8e61152fbf0a401b03f7732be3039fb49951d67}
+    container_name: qwen4-35b-fp8-vllm
+    restart: ${RESTART:-no}
+    gpus: all
+    network_mode: host
+    ipc: host
+    init: true
+    stop_grace_period: 60s
+    ulimits:
+      memlock: -1
+      stack: 67108864
+    entrypoint: ["bash", "/tools/serve.sh"]
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONIOENCODING: "UTF-8"
+      MODEL_ID: ${MODEL_ID:-Qwen/Qwen4-35B-A3B-FP8}
+      MODEL_REVISION: ${MODEL_REVISION:-4d35041fcd017a5608bd83bb65388757919d029c}
+      MODEL_PATH: ${MODEL_PATH:-}
+      DFLASH_MODEL_ID: ${DFLASH_MODEL_ID:-RadixArk/Qwen4-35B-A3B-Dflash2}
+      DFLASH_MODEL_REVISION: ${DFLASH_MODEL_REVISION:-cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7}
+      DFLASH_MODEL_PATH: ${DFLASH_MODEL_PATH:-/root/.cache/huggingface/hub/models--RadixArk--Qwen4-35B-A3B-Dflash2/snapshots/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7}
+      QWEN4_DFLASH_TRIM_VOCAB: ${QWEN4_DFLASH_TRIM_VOCAB:-98304}
+      QWEN4_DFLASH_TRIM_QUANT: ${QWEN4_DFLASH_TRIM_QUANT:-fp8}
+      TARGET_QUANTIZATION_CONFIG: ${TARGET_QUANTIZATION_CONFIG:-}
+      SERVED_MODEL_NAME: ${SERVED_MODEL_NAME:-Qwen4-35B-A3B}
+      HOST: ${HOST:-0.0.0.0}
+      PORT: ${PORT:-8000}
+      GPU_MEMORY_UTILIZATION: ${GPU_MEMORY_UTILIZATION:-0.60}
+      MAX_MODEL_LEN: ${MAX_MODEL_LEN:-262144}
+      KV_CACHE_DTYPE: ${KV_CACHE_DTYPE:-fp8}
+      INDEXER_KV_DTYPE: ${INDEXER_KV_DTYPE:-fp8}
+      ENGRAM_DISK_OFFLOAD: ${ENGRAM_DISK_OFFLOAD:-true}
+      DISABLE_FLASHINFER_AUTOTUNE: ${DISABLE_FLASHINFER_AUTOTUNE:-1}
+      ENABLE_PREFIX_CACHING: ${ENABLE_PREFIX_CACHING:-1}
+      MOE_BACKEND: ${MOE_BACKEND:-triton}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+      VLLM_USE_RUST_FRONTEND: ${VLLM_USE_RUST_FRONTEND:-1}
+      SPECULATIVE_CONFIG: ${SPECULATIVE_CONFIG:-}
+      EXTRA_VLLM_ARGS: ${EXTRA_VLLM_ARGS:-}
+    volumes:
+      - ./tools:/tools:ro
+      - ${HF_CACHE:-~/.cache/huggingface}:/root/.cache/huggingface
+      - ${KERNEL_CACHE:-~/.cache/qwen4-vllm}/vllm:/root/.cache/vllm
+      - ${KERNEL_CACHE:-~/.cache/qwen4-vllm}/flashinfer:/root/.cache/flashinfer
+      - ${KERNEL_CACHE:-~/.cache/qwen4-vllm}/triton:/root/.triton
+    healthcheck:
+      test: ["CMD", "bash", "/tools/health.sh"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20m
+      start_interval: 10s
