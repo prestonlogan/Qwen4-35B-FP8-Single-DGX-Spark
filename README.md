@@ -21,7 +21,7 @@ layer stays 8-bit FP8 or BF16, exposed as an OpenAI-compatible API.
 
 Want more speed and accept 4-bit? See
 [prestonlogan/Qwen4-35B-Single-DGX-Spark](https://github.com/prestonlogan/Qwen4-35B-Single-DGX-Spark),
-the faster NVFP4 recipe for the same model and hardware (106.5 tok/s on agent
+the faster NVFP4 recipe for the same model and hardware (103.3 tok/s on agent
 turns).
 
 Verified working: chat with thinking on/off, tool calls with round trip, SSE
