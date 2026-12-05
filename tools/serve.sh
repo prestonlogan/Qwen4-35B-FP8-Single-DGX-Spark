@@ -91,9 +91,12 @@ case "$SPECULATIVE_CONFIG" in
   *) args+=(--speculative-config "$SPECULATIVE_CONFIG") ;;
 esac
 if [ -n "$EXTRA_VLLM_ARGS" ]; then
-  # Deliberate word split so .env can carry several flags in one string.
-  read -r -a extra <<< "$EXTRA_VLLM_ARGS"
-  args+=("${extra[@]}")
+  # shlex-aware split so .env can carry quoted JSON and several flags.
+  while IFS= read -r -d '' tok; do
+    args+=("$tok")
+  done < <(python3 -c 'import os, shlex, sys
+for tok in shlex.split(os.environ["EXTRA_VLLM_ARGS"]):
+    sys.stdout.buffer.write(tok.encode() + b"\0")')
 fi
 
 echo "serve.sh: exec vllm serve ${args[*]}"

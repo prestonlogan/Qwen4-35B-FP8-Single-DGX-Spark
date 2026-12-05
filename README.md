@@ -143,6 +143,32 @@ Setting `SPECULATIVE_CONFIG=off`, `TARGET_QUANTIZATION_CONFIG=off`,
 settings are the same except `MOE_BACKEND=triton` and the older `fp8_per_channel`
 target quantization without hyper-connection layers.
 
+### Repeatability at temperature 0
+
+- **Short prompts (under ~8K tokens):** `MOE_BACKEND=triton` with `fp8_per_channel`
+  (v1.0.0 settings) repeats bit-exact at `temperature: 0` on 8/8 fixed prompts
+  (excluding opaque generated `tool_call.id` values), both with and without
+  DFlash2. The faster v1.1.0 default (`MOE_BACKEND=marlin` with
+  `VLLM_MARLIN_USE_ATOMIC_ADD=0` plus Humming W8A16) trades short-prompt
+  bit-exactness (4/8 exact repeats) for +4.3% realistic and +13.1% 4-stream
+  speed; set `MOE_BACKEND=triton`, `VLLM_DISABLED_KERNELS=`, and
+  `fp8_per_channel` (v1.0.0 settings) if you need bit-exact short-prompt
+  repeats.
+- **Long prompts (>2,048 tokens, especially >8K tokens):** even with
+  `MOE_BACKEND=triton`, warm prefix-cache hits can diverge from a cold prefill
+  at `temperature: 0` (observed on 23.9K-token prompts in v1.0.0). Upstream
+  vLLM aligns hybrid prefix caching to 2,176-token pages and re-runs
+  `torch.ops._C.persistent_topk` (`qsa_indexer.py`) over >512 compressed blocks
+  on SM121, where FP8 score ties and multi-CTA reduction order can vary across
+  cold vs warm tails.
+- **DFlash2 on vs off:** vLLM V1 rolls back GDN, PLE, and QSA speculative
+  states on rejected DFlash2 drafts (`qwen_gdn_linear_attn.py`, `gdn_attn.py`,
+  `mamba_hybrid.py`, `ple_layer.py`, `qsa_indexer.py`). Greedy outputs still
+  differ on some short prompts between DFlash2 on and off (3/8 match on
+  identical weights) because `M=4` verification kernels and `M=1` decode
+  kernels are not batch-invariant (`VLLM_BATCH_INVARIANT=1` is not supported
+  for `GDN_ATTN` in this image).
+
 ## Exact versions and pins
 
 | Component | Pin |

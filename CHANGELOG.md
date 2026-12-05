@@ -36,6 +36,16 @@ Measured cold-start results vs v1.0.0 (and the stock F00 control):
   4/4, tool calls 6/6, long-context needles 3/3, 300-item list copy 7/10
   (score 0.3617 vs F00 0.3340)
 - functional checks: 9/9 pass
+- launcher fixes: `start.sh` no longer clobbers shell environment overrides
+  (such as `SPECULATIVE_CONFIG=off ./start.sh`), default-empty keys in `.env`
+  and `.env.example` are commented out, and `tools/serve.sh` splits
+  `EXTRA_VLLM_ARGS` with Python `shlex.split` so quoted JSON flags with spaces
+  pass through intact
+- repeatability: documented `temperature: 0` repeatability across v1.0.0
+  Triton (8/8 bit-exact on short prompts), v1.1.0 Marlin+Humming (4/8), long
+  prompts (>2,048 tokens with prefix caching and `persistent_topk` FP8 ties on
+  SM121), and DFlash2 on vs off (`GDN_ATTN` lacks `VLLM_BATCH_INVARIANT=1`,
+  while GDN/PLE/QSA speculative state rollback is wired in vLLM V1)
 
 ## v1.0.0 (2026-12-05)
 
