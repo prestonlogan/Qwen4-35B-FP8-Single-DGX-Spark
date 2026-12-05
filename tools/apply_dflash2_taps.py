@@ -27,6 +27,8 @@ DFLASH_UTILS_SHA256 = "5ed8574db58d9c4799ec75b097bcf54693875f8896546cdad4819ca37
 DFLASH_MODEL_SHA256 = "ad979f22cd9bfeae8ee4ba640ac4f26f319264f915e8af869f693c5b9363137f"
 SPEC_CFG_SHA256 = "30c9d65f39c752d7af58db67d22373f809caf76f4a086eaf6a3295f951aa08a2"
 SPECULATOR_CFG_SHA256 = "09da962d6b9848e012415782d4c92669c83c4b6578c78c8942b4983f7a6f1389"
+HC_PATH = SITE / "models/qwen4_exp/nvidia/hyperconnection.py"
+HC_SHA256 = "32927826670ec210d6fd2c8ed055067cf47b705436ec13109ed238313a217ac9"
 MARKER = "# [qwen4-spark-dflash2-taps]"
 
 
@@ -393,12 +395,62 @@ def enforce_fp8_only() -> None:
         )
 
 
+def patch_hc_up_quant() -> None:
+    """Enable online quantization of the HC input_mix_weight_up projections only.
+
+    Leaves input_mix_weight_down_block_inject and input_mix_weight_down at
+    quant_config=None so the fused BF16 hc_down_silu kernel keeps working and
+    no fused-shard precision conflict can occur.
+    """
+    text = HC_PATH.read_text()
+    if "hc_up_qcfg" in text:
+        return
+    digest = sha256_file(HC_PATH)
+    if digest != HC_SHA256:
+        raise RuntimeError(
+            f"Unexpected hyperconnection.py sha256: {digest} (expected {HC_SHA256})"
+        )
+    old = (
+        "        self.input_mix_weight_up = ReplicatedLinear(\n"
+        "            self.hc_lowrank,\n"
+        "            self.hyper_hidden_size,\n"
+        "            bias=False,\n"
+        "            params_dtype=config.params_dtype,\n"
+        "            quant_config=None,\n"
+        "            prefix=maybe_prefix(prefix, \"input_mix_weight_up\"),\n"
+        "            return_bias=False,\n"
+        "        )"
+    )
+    if text.count(old) != 1:
+        raise RuntimeError(f"input_mix_weight_up block count: {text.count(old)}")
+    new = (
+        "        from vllm.config import get_current_vllm_config\n"
+        "        try:\n"
+        "            hc_up_qcfg = get_current_vllm_config().quant_config\n"
+        "        except Exception:\n"
+        "            hc_up_qcfg = None\n"
+        "        self.input_mix_weight_up = ReplicatedLinear(\n"
+        "            self.hc_lowrank,\n"
+        "            self.hyper_hidden_size,\n"
+        "            bias=False,\n"
+        "            params_dtype=config.params_dtype,\n"
+        "            quant_config=hc_up_qcfg,\n"
+        "            prefix=maybe_prefix(prefix, \"input_mix_weight_up\"),\n"
+        "            return_bias=False,\n"
+        "        )"
+    )
+    text = text.replace(old, new, 1)
+    compile(text, str(HC_PATH), "exec")
+    HC_PATH.write_text(text)
+
+
 def main() -> None:
     enforce_fp8_only()
     patch_config()
     patch_model()
     patch_dflash_draft_head()
     patch_draft_quantization_config()
+    patch_hc_up_quant()
     print("apply_dflash2_taps.py: DFlash2 taps, FP8 draft head, and draft quant ready")
 
 

@@ -10,8 +10,9 @@ MODEL_PATH="${MODEL_PATH:-/root/.cache/huggingface/hub/models--Qwen--Qwen4-35B-A
 DFLASH_MODEL_ID="${DFLASH_MODEL_ID:-RadixArk/Qwen4-35B-A3B-Dflash2}"
 DFLASH_MODEL_REVISION="${DFLASH_MODEL_REVISION:-cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7}"
 DFLASH_MODEL_PATH="${DFLASH_MODEL_PATH:-/root/.cache/huggingface/hub/models--RadixArk--Qwen4-35B-A3B-Dflash2/snapshots/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7}"
-export QWEN4_DFLASH_TRIM_VOCAB="${QWEN4_DFLASH_TRIM_VOCAB:-98304}"
+export QWEN4_DFLASH_TRIM_VOCAB="${QWEN4_DFLASH_TRIM_VOCAB:-65536}"
 export QWEN4_DFLASH_TRIM_QUANT="${QWEN4_DFLASH_TRIM_QUANT:-fp8}"
+export VLLM_MARLIN_USE_ATOMIC_ADD="${VLLM_MARLIN_USE_ATOMIC_ADD:-0}"
 TARGET_QUANTIZATION_CONFIG="${TARGET_QUANTIZATION_CONFIG:-}"
 SERVED_MODEL_NAME="${SERVED_MODEL_NAME:-Qwen4-35B-A3B}"
 HOST="${HOST:-0.0.0.0}"
@@ -32,12 +33,8 @@ if [ -z "${SPECULATIVE_CONFIG:-}" ]; then
   else
     DFLASH_TARGET="$(python3 -c 'import os; from huggingface_hub import snapshot_download; print(snapshot_download(os.environ["DFLASH_MODEL_ID"], revision=os.environ["DFLASH_MODEL_REVISION"]))')"
   fi
-  SPECULATIVE_CONFIG="{\"method\":\"dflash\",\"model\":\"${DFLASH_TARGET}\",\"num_speculative_tokens\":3,\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"block\",\"draft_lm_head_quantization\":\"fp8\",\"quantization_config\":{\"targets\":{\"re:.*\\\\.mlp\\\\.(gate_up_proj|down_proj)$\":\"fp8_per_channel\",\"re:.*\\\\.fc$\":\"fp8_per_channel\"}}}"
+  SPECULATIVE_CONFIG="{\"method\":\"dflash\",\"model\":\"${DFLASH_TARGET}\",\"num_speculative_tokens\":3,\"draft_sample_method\":\"probabilistic\",\"rejection_sample_method\":\"block\",\"draft_lm_head_quantization\":\"fp8\",\"quantization_config\":{\"targets\":{\"re:.*\\\\.mlp\\\\.(gate_up_proj|down_proj)$\":\"fp8_per_block\",\"re:.*\\\\.fc$\":\"fp8_per_block\"}}}"
 fi
-
-case "$SPECULATIVE_CONFIG" in
-  *'"dflash"'*) python3 /tools/apply_dflash2_taps.py ;;
-esac
 
 # Prefer a local snapshot path when it exists; otherwise serve the hub id
 # (vLLM downloads the exact pinned revision on first start).
@@ -73,8 +70,12 @@ if [ "$DISABLE_FLASHINFER_AUTOTUNE" = "1" ] || [ "$DISABLE_FLASHINFER_AUTOTUNE" 
   args+=(--disable-flashinfer-autotune)
 fi
 if [ -z "$TARGET_QUANTIZATION_CONFIG" ]; then
-  TARGET_QUANTIZATION_CONFIG='{"targets":{"re:.*\\.linear_attn\\.(in_proj_qkvz|out_proj)$":"fp8_per_channel","re:.*\\.mlp\\.shared_expert\\.(gate_up_proj|down_proj)$":"fp8_per_channel","re:.*\\.self_attn\\.(qkv_proj|o_proj)$":"fp8_per_channel"}}'
+  TARGET_QUANTIZATION_CONFIG='{"targets":{"re:.*\\.linear_attn\\.(in_proj_qkvz|out_proj)$":"fp8_per_block","re:.*\\.mlp\\.shared_expert\\.(gate_up_proj|down_proj)$":"fp8_per_block","re:.*\\.self_attn\\.(qkv_proj|o_proj)$":"fp8_per_block","re:.*hyper_connection.*\\.input_mix_weight_up$":"fp8_per_block"}}'
 fi
+if [[ "$SPECULATIVE_CONFIG" == *'"dflash"'* ]] || [[ "$TARGET_QUANTIZATION_CONFIG" == *input_mix_weight_up* ]]; then
+  python3 /tools/apply_dflash2_taps.py
+fi
+
 case "$TARGET_QUANTIZATION_CONFIG" in
   ""|off|none|false|0) ;;
   *) args+=(--quantization-config "$TARGET_QUANTIZATION_CONFIG") ;;
@@ -82,8 +83,8 @@ esac
 if [ "${ENABLE_PREFIX_CACHING:-1}" = "1" ] || [ "${ENABLE_PREFIX_CACHING:-1}" = "true" ]; then
   args+=(--enable-prefix-caching)
 fi
-if [ -n "${MOE_BACKEND:-triton}" ] && [ "${MOE_BACKEND:-triton}" != "auto" ]; then
-  args+=(--moe-backend "${MOE_BACKEND:-triton}")
+if [ -n "${MOE_BACKEND:-marlin}" ] && [ "${MOE_BACKEND:-marlin}" != "auto" ]; then
+  args+=(--moe-backend "${MOE_BACKEND:-marlin}")
 fi
 case "$SPECULATIVE_CONFIG" in
   off|none|false|0) ;;

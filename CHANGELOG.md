@@ -1,5 +1,42 @@
 # Changelog
 
+## v1.1.0 (unreleased)
+
+Faster across the board with the same strictly 8-bit or higher architecture
+(internally `F03`):
+
+- hyper-connection `input_mix_weight_up` projections (81 layers) are now FP8
+  block-scaled too, via a hash-checked runtime patch in
+  `tools/apply_dflash2_taps.py`, bringing the target dense trunk to 241 FP8
+  layers served by the W8A16 `HummingFP8ScaledMMLinearKernel` (the fused BF16
+  `hc_down_silu` kernel is deliberately kept for the down path)
+- the routed experts move to fully deterministic W8A16 Marlin
+  (`VLLM_MARLIN_USE_ATOMIC_ADD=0`), and `VLLM_DISABLED_KERNELS` pins the
+  Humming FP8 linear kernel on target and drafter
+- the trimmed draft LM head shrinks from 98K to 65K vocab (still FP8)
+- draft MLP and fc layers move to `fp8_per_block` on the Humming kernel
+
+Measured cold-start results vs v1.0.0 (and the stock F00 control):
+
+- agent turns (sampled, thinking on, tool calls): 80.37 tok/s median vs 77.03
+  in v1.0.0 (+4.3%) and 30.05 stock (2.67x), turn 2: 77.06, 8/8 valid tool
+  calls, 0 degenerated runs
+- greedy prose / code / image: 74.72 / 95.36 / 82.80 tok/s
+- sampled prose / code / image: 73.00 / 82.05 / 78.23 tok/s (+9.9% prose vs
+  v1.0.0)
+- long prompts (actual tokens 4,008 / 32,004 / 99,949 calibrated): decode
+  107.76 / 80.90 / 92.87 tok/s; plus the 9,187 / 73,210 / 228,740 token
+  matrix: decode 105.92 / 83.62 / 87.29 tok/s, prefill 4,256 / 4,484 / 4,209
+  tok/s, every needle found
+- concurrency: 160.4 tok/s total at 4 requests (+13.1% vs v1.0.0), 206.1 tok/s
+  total at 8 requests
+- KV cache pool: 1,335,430 tokens (5.09 full 262K contexts)
+- quality gate v2 vs the frozen F00 reference: PASS, 0 regressions, 0 warnings,
+  35/38 ok, 0 thinking loops in 38 runs. 60-step chain 10/10, math 5/5, code
+  4/4, tool calls 6/6, long-context needles 3/3, 300-item list copy 7/10
+  (score 0.3617 vs F00 0.3340)
+- functional checks: 9/9 pass
+
 ## v1.0.0 (2026-12-05)
 
 Initial release. Serves the official `Qwen/Qwen4-35B-A3B-FP8` checkpoint on one
