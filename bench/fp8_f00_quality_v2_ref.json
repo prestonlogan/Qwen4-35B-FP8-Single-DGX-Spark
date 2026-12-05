@@ -1,0 +1,405 @@
+{
+  "gate": "qwen4_quality_v2",
+  "graded": true,
+  "timestamp_utc": "2026-12-05T09:01:49Z",
+  "url": "http://127.0.0.1:8000",
+  "model": "Qwen4-35B-A3B",
+  "repeats": 10,
+  "freeze_hashes": {
+    "common.py": "904668d1fa177df9f3ef0e02e1462f1cc8a6a316cdcf43c3f31bfe254df5be1d",
+    "bench_quick.py": "2e5ea0783fbc3ea40ecb60b2ae4703405a4c68e1088acb3532433b7fcea90fb0",
+    "bench_realistic.py": "d9733dfe62b191d2ce0ffd9dbe3b732f5de31df455027068996e99d0ee78e931",
+    "bench_matrix.py": "a498d32204ffcdb5725f4e53fbdbee7f3013cb641b79bec395d1ca926a097998",
+    "gate_lossless.py": "4911428302f493c10a71c0485bf552b674bdef16acb3d724e7575bb9da56c6fe",
+    "gate_quality.py": "c11ca54a0434355dd7210783db4aba91be2a81253d0ea384acc46f880b73de0c"
+  },
+  "scores": {
+    "chain_pass": 10,
+    "chain_total": 10,
+    "chain_score": 1.0,
+    "math_pass": 5,
+    "math_total": 5,
+    "math_score": 1.0,
+    "code_pass": 4,
+    "code_total": 4,
+    "code_score": 1.0,
+    "tool_pass": 6,
+    "tool_total": 6,
+    "tool_score": 1.0,
+    "needle_pass": 3,
+    "needle_total": 3,
+    "needle_score": 1.0,
+    "list300_pass": 7,
+    "list300_total": 10,
+    "list300_score": 0.334,
+    "total_loops": 0,
+    "total_runs": 38
+  },
+  "outcomes": {
+    "chain": {
+      "ok": 10
+    },
+    "math": {
+      "ok": 5
+    },
+    "code": {
+      "ok": 4
+    },
+    "tools": {
+      "ok": 6
+    },
+    "needle": {
+      "ok": 3
+    },
+    "list300": {
+      "ok": 7,
+      "wrong": 3
+    }
+  },
+  "loops": [],
+  "chain": [
+    {
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "863",
+      "expected": "863",
+      "looped": false,
+      "tokens": 5365
+    },
+    {
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "863",
+      "expected": "863",
+      "looped": false,
+      "tokens": 6248
+    },
+    {
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "863",
+      "expected": "863",
+      "looped": false,
+      "tokens": 4716
+    },
+    {
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "863",
+      "expected": "863",
+      "looped": false,
+      "tokens": 5373
+    },
+    {
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "863",
+      "expected": "863",
+      "looped": false,
+      "tokens": 4952
+    },
+    {
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "863",
+      "expected": "863",
+      "looped": false,
+      "tokens": 6885
+    },
+    {
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "863",
+      "expected": "863",
+      "looped": false,
+      "tokens": 6074
+    },
+    {
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "863",
+      "expected": "863",
+      "looped": false,
+      "tokens": 5466
+    },
+    {
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "863",
+      "expected": "863",
+      "looped": false,
+      "tokens": 6782
+    },
+    {
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "863",
+      "expected": "863",
+      "looped": false,
+      "tokens": 4981
+    }
+  ],
+  "math": [
+    {
+      "id": "mod_pow",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "7",
+      "expected": "7",
+      "looped": false
+    },
+    {
+      "id": "combinatorics",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "175",
+      "expected": "175",
+      "looped": false
+    },
+    {
+      "id": "rate_work",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "300",
+      "expected": "300",
+      "looped": false
+    },
+    {
+      "id": "prime_sum",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "311",
+      "expected": "311",
+      "looped": false
+    },
+    {
+      "id": "base_conv",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "got": "761",
+      "expected": "761",
+      "looped": false
+    }
+  ],
+  "code": [
+    {
+      "id": "rle_codec",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "detail": "ok",
+      "looped": false
+    },
+    {
+      "id": "merge_intervals",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "detail": "ok",
+      "looped": false
+    },
+    {
+      "id": "toposort_lex",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "detail": "ok",
+      "looped": false
+    },
+    {
+      "id": "balanced_brackets",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "detail": "ok",
+      "looped": false
+    }
+  ],
+  "tools": [
+    {
+      "id": "event_call",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "looped": false
+    },
+    {
+      "id": "weather_call",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "looped": false
+    },
+    {
+      "id": "order_call",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "looped": false
+    },
+    {
+      "id": "no_tool_needed",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "looped": false
+    },
+    {
+      "id": "tool_roundtrip_event",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "looped": false
+    },
+    {
+      "id": "tool_roundtrip_order",
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "looped": false
+    }
+  ],
+  "needle": [
+    {
+      "target_tokens": 4000,
+      "prompt_tokens": 8551,
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "looped": false
+    },
+    {
+      "target_tokens": 32000,
+      "prompt_tokens": 68268,
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "looped": false
+    },
+    {
+      "target_tokens": 100000,
+      "prompt_tokens": 213465,
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "looped": false
+    }
+  ],
+  "list300": [
+    {
+      "run": 0,
+      "ok": true,
+      "score": 0.44,
+      "outcome": "ok",
+      "distinct": 298,
+      "finish_reason": "stop",
+      "looped": false,
+      "tokens": 3060
+    },
+    {
+      "run": 1,
+      "ok": false,
+      "score": 0.15,
+      "outcome": "wrong",
+      "distinct": 293,
+      "finish_reason": "stop",
+      "looped": false,
+      "tokens": 3117
+    },
+    {
+      "run": 2,
+      "ok": true,
+      "score": 0.9133333333333333,
+      "outcome": "ok",
+      "distinct": 299,
+      "finish_reason": "stop",
+      "looped": false,
+      "tokens": 3080
+    },
+    {
+      "run": 3,
+      "ok": true,
+      "score": 0.15,
+      "outcome": "ok",
+      "distinct": 297,
+      "finish_reason": "stop",
+      "looped": false,
+      "tokens": 3062
+    },
+    {
+      "run": 4,
+      "ok": true,
+      "score": 0.17,
+      "outcome": "ok",
+      "distinct": 296,
+      "finish_reason": "stop",
+      "looped": false,
+      "tokens": 3161
+    },
+    {
+      "run": 5,
+      "ok": true,
+      "score": 0.07333333333333333,
+      "outcome": "ok",
+      "distinct": 295,
+      "finish_reason": "stop",
+      "looped": false,
+      "tokens": 3146
+    },
+    {
+      "run": 6,
+      "ok": true,
+      "score": 1.0,
+      "outcome": "ok",
+      "distinct": 300,
+      "finish_reason": "stop",
+      "looped": false,
+      "tokens": 3080
+    },
+    {
+      "run": 7,
+      "ok": false,
+      "score": 0.08666666666666667,
+      "outcome": "wrong",
+      "distinct": 293,
+      "finish_reason": "stop",
+      "looped": false,
+      "tokens": 3068
+    },
+    {
+      "run": 8,
+      "ok": false,
+      "score": 0.25666666666666665,
+      "outcome": "wrong",
+      "distinct": 290,
+      "finish_reason": "stop",
+      "looped": false,
+      "tokens": 3020
+    },
+    {
+      "run": 9,
+      "ok": true,
+      "score": 0.1,
+      "outcome": "ok",
+      "distinct": 298,
+      "finish_reason": "stop",
+      "looped": false,
+      "tokens": 3015
+    }
+  ]
+}
