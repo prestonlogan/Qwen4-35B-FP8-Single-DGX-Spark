@@ -5,10 +5,26 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ -f .env ]; then
-  set -a
-  # shellcheck disable=SC1091
-  . ./.env
-  set +a
+  # Load .env without clobbering variables already set in the caller's
+  # environment, so one-off overrides like `SPECULATIVE_CONFIG=off ./start.sh`
+  # survive. Handles comments, blank lines, and optional quotes.
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      ''|'#'*) continue ;;
+    esac
+    key="${line%%=*}"
+    case "$key" in
+      ''|*[!A-Za-z0-9_]*) continue ;;
+    esac
+    if [ -z "${!key+x}" ]; then
+      val="${line#*=}"
+      case "$val" in
+        \"*\") val="${val#\"}"; val="${val%\"}" ;;
+        \'*\') val="${val#\'}"; val="${val%\'}" ;;
+      esac
+      export "$key=$val"
+    fi
+  done < .env
 fi
 
 UTIL="${GPU_MEMORY_UTILIZATION:-0.60}"

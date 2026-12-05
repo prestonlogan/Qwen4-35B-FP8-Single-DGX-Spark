@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen4-35B-A3B FP8 quality on one DGX Spark: v1.1.0 vs stock FP8 and NVFP4</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --surface-2: #f3f2ef;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #73726c;
+    --grid: #e6e5e0;
+    --axis: #c9c8c2;
+    --old: #b5b4ad;
+    --exact: #8f8e88;
+    --fast: #2a78d6; --mid: #9ec3ef;
+    --sampled: #eb6834;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1: #1a1a19;
+      --surface-2: #242423;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #9a998f;
+      --grid: #2e2e2c;
+      --axis: #4a4945;
+      --old: #5c5b56;
+      --exact: #7a7973;
+      --fast: #3987e5; --mid: #2d5c96;
+      --sampled: #d95926;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-1: #1a1a19; --surface-2: #242423;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9a998f;
+    --grid: #2e2e2c; --axis: #4a4945;
+    --old: #5c5b56; --exact: #7a7973; --fast: #3987e5; --mid: #2d5c96; --sampled: #d95926;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #fcfcfb; }
+  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) body { background: #1a1a19; } }
+  :root[data-theme="dark"] body { background: #1a1a19; }
+  .viz-root {
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font-family: ui-sans-serif, -apple-system, "SF Pro Text", "Segoe UI", "Helvetica Neue", sans-serif;
+    font-size: 16px;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 40px 40px 32px;
+    font-variant-numeric: tabular-nums;
+  }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 6px; font-weight: 650; letter-spacing: -0.01em; }
+  .sub { color: var(--text-secondary); margin: 0 0 22px; font-size: 1rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 0.875rem; color: var(--text-secondary); }
+  .legend li { display: flex; align-items: center; gap: 8px; }
+  .legend .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+  .legend b { color: var(--text-primary); font-weight: 600; }
+  .chart { position: relative; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .tick { fill: var(--text-muted); font-size: 12px; }
+  .val { fill: var(--text-secondary); font-size: 12px; text-anchor: middle; }
+  .val.hero { fill: var(--text-primary); font-size: 13px; font-weight: 650; }
+  .grp { fill: var(--text-primary); font-size: 14px; font-weight: 600; text-anchor: middle; }
+  .mult { fill: var(--text-secondary); font-size: 13px; text-anchor: middle; }
+  .na { fill: var(--text-muted); font-size: 12px; text-anchor: middle; }
+  .hit { fill: transparent; cursor: default; }
+  .bar { transition: opacity .12s; }
+  .chart.hovering .bar { opacity: .35; }
+  .chart.hovering .bar.on { opacity: 1; }
+  .tip {
+    position: absolute; pointer-events: none; opacity: 0; transition: opacity .1s;
+    background: var(--surface-2); color: var(--text-primary);
+    border: 1px solid var(--axis); border-radius: 8px; padding: 8px 10px;
+    font-size: 0.8125rem; line-height: 1.4; white-space: nowrap;
+    box-shadow: 0 4px 16px rgb(0 0 0 / .12);
+  }
+  .tip .k { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+  .tip .k i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .tip .v { font-size: 1rem; font-weight: 650; }
+  .foot { color: var(--text-muted); font-size: 0.8125rem; margin: 14px 0 0; line-height: 1.5; }
+  details { margin-top: 14px; font-size: 0.875rem; color: var(--text-secondary); }
+  summary { cursor: pointer; }
+  table { border-collapse: collapse; margin-top: 10px; }
+  th, td { padding: 6px 12px; border-bottom: 1px solid var(--grid); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-primary); font-weight: 600; }
+  .shot details { display: none; }
+  .val { font-size: 13px; } .val.hero { font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>This recipe matches stock FP8 on every fixed test</h1>
+  <p class="sub">Quality suite, tests passed. Higher is better. Stock FP8 (F00) serves the official FP8 checkpoint unchanged. The NVFP4 recipe is shown for comparison.</p>
+  <ul class="legend" aria-label="Legend">
+    <li><span class="sw" style="background:var(--old)"></span>Stock FP8 (F00)</li>
+    <li><span class="sw" style="background:var(--fast)"></span><b>FP8 v1.1.0</b> (this recipe)</li>
+    <li><span class="sw" style="background:var(--sampled)"></span>NVFP4 v1.6.0 (4-bit recipe)</li>
+  </ul>
+  <div class="chart" id="chart">
+    <svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Grouped bar chart of tests passed: stock FP8, FP8 v1.1.0, NVFP4 v1.6.0. 60-step chain 10, 10, 10 of 10. Math 5, 5, 5 of 5. Code 4, 4, 3 of 4. Tool calls 6, 6, 6 of 6. Long-context needle 3, 3, 3 of 3. 300-item list copy 7, 7, 8 of 10."></svg>
+  </div>
+  <p class="foot">Graded quality gate v2 (<code>bench/gate_quality.py</code>), 10 sampled runs for the chain and list tests, same Spark. FP8 runs 2026-12-05, NVFP4 v1.6.0 run 2026-12-04. Thinking-loop check: 0 loops in 38 runs for each.</p>
+  <details>
+    <summary>Table view</summary>
+    <table id="tbl"></table>
+  </details>
+</div>
+<script>
+const SERIES = [ { key: 'old', name: 'Stock FP8 (F00)' }, { key: 'fast', name: 'FP8 v1.1.0 (this recipe)', hero: true }, { key: 'sampled', name: 'NVFP4 v1.6.0' } ];
+const GROUPS = [{"name": "60-step|chain", "v": [100, 100, 100], "n": [[10, 10], [10, 10], [10, 10]]}, {"name": "Math", "v": [100, 100, 100], "n": [[5, 5], [5, 5], [5, 5]]}, {"name": "Code", "v": [100, 100, 75], "n": [[4, 4], [4, 4], [3, 4]]}, {"name": "Tool calls", "v": [100, 100, 100], "n": [[6, 6], [6, 6], [6, 6]]}, {"name": "Long-context|needle", "v": [100, 100, 100], "n": [[3, 3], [3, 3], [3, 3]]}, {"name": "300-item|list copy", "v": [70, 70, 80], "n": [[7, 10], [7, 10], [8, 10]]}];
+const UNIT = "% passed", YMAX = 115, TICKS = [0, 25, 50, 75, 100], FMT = (v, g, si) => g.n[si][0] + '/' + g.n[si][1], MULT = (g) => g.v[1] > g.v[0] ? 'better than stock' : (g.v[1] < g.v[0] ? 'worse than stock' : 'same as stock');
+if (location.hash === '#dark' || location.hash === '#light') { document.documentElement.dataset.theme = location.hash.slice(1); document.documentElement.classList.add('shot'); }
+const W = 1100, H = 470, M = { t: 34, r: 8, b: 74, l: 46 };
+const PW = W - M.l - M.r, PH = H - M.t - M.b;
+const BAR = 40, GAP = 8;
+const y = v => M.t + PH - (v / YMAX) * PH;
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('svg');
+const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; };
+for (const t of TICKS) {
+  el('line', { x1: M.l, x2: W - M.r, y1: y(t), y2: y(t), stroke: t === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1, 'shape-rendering': 'crispEdges' });
+  el('text', { x: M.l - 10, y: y(t) + 4, class: 'tick', 'text-anchor': 'end' }, t);
+}
+el('text', { x: M.l - 10, y: M.t - 16, class: 'tick', 'text-anchor': 'end' }, UNIT);
+const barPath = (x, top, w, base) => { const r = Math.max(0, Math.min(4, (base - top) / 2)); return `M${x},${base}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${base}Z`; };
+const bandW = PW / GROUPS.length, groupW = SERIES.length * BAR + (SERIES.length - 1) * GAP;
+GROUPS.forEach((g, gi) => {
+  const x0 = M.l + gi * bandW + (bandW - groupW) / 2, cx = M.l + gi * bandW + bandW / 2;
+  g.v.forEach((v, si) => {
+    const x = x0 + si * (BAR + GAP), s = SERIES[si];
+    if (v > 0) el('path', { d: barPath(x, y(v), BAR, y(0) - 1), fill: `var(--${s.key})`, class: 'bar' });
+    el('text', { x: x + BAR / 2, y: y(v) - 8, class: 'val' + (s.hero ? ' hero' : '') }, FMT(v, g, si));
+  });
+  const lines = g.name.split('|');
+  lines.forEach((ln, li) => el('text', { x: cx, y: y(0) + 24 + li * 17, class: 'grp' }, ln));
+  el('text', { x: cx, y: y(0) + 26 + lines.length * 17, class: 'mult' }, MULT(g));
+});
+const tbl = document.getElementById('tbl');
+tbl.innerHTML = '<tr><th>Test</th>' + SERIES.map(s => `<th>${s.name}</th>`).join('') + '</tr>' +
+  GROUPS.map(g => `<tr><td>${g.name.replace('|', ' ')}</td>` + g.v.map((v, si) => `<td>${FMT(v, g, si)}</td>`).join('') + '</tr>').join('');
+</script>
+</body>
+</html>
