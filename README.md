@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="Qwen4-35B-A3B FP8 on one NVIDIA DGX Spark, v1.0.0: 77.0 tok/s on agent turns, 2.56x faster than stock FP8 with no 4-bit anywhere (stock FP8 30.1 tok/s, this recipe 77.0 tok/s). 77 tok/s on prose and 95 tok/s on code at temperature 0, 207 tok/s total across 8 concurrent requests." src="media/header.jpg">
+  <img alt="Qwen4-35B-A3B FP8 on one NVIDIA DGX Spark, v1.1.0: 80.4 tok/s on agent turns, 2.67x faster than stock FP8 with no 4-bit anywhere (stock FP8 30.1 tok/s, this recipe 80.4 tok/s). 75 tok/s on prose and 95 tok/s on code at temperature 0, 206 tok/s total across 8 concurrent requests." src="media/header.jpg">
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@ streaming, and image input. Release history is in the [changelog](CHANGELOG.md).
 
 ## Speed
 
-Output tokens per second for v1.1.0 (unreleased), one request at a time
+Output tokens per second for v1.1.0, one request at a time
 unless noted. Stock FP8 (F00) is the same official checkpoint served with BF16
 KV cache, no speculation, and no online quantization.
 
@@ -52,6 +52,14 @@ KV cache, no speculation, and no online quantization.
 
 Quality must never drop below the stock FP8 control, which serves the official
 checkpoint unchanged. This recipe matches it on every fixed test.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/quality-chart-dark.png">
+  <img alt="Bar chart of quality tests passed: stock FP8, this recipe (FP8 v1.1.0), NVFP4 v1.6.0. 60-step chain 10, 10, 10 of 10. Math 5, 5, 5 of 5. Code 4, 4, 3 of 4. Tool calls 6, 6, 6 of 6. Long-context needle 3, 3, 3 of 3. 300-item list copy 7, 7, 8 of 10." src="media/quality-chart-light.png">
+</picture>
+
+The NVFP4 v1.6.0 bars come from the same gate on the same Spark (2026-12-04)
+and are shown for comparison only; the FP8 pass bar is stock FP8.
 
 Graded gate v2 (`bench/gate_quality.py`) against
 `bench/fp8_f00_quality_v2_ref.json` (the frozen stock FP8 control F00):

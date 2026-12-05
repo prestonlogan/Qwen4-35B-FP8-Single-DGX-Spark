@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.1.0 (unreleased)
+## v1.1.0 (2026-12-05)
 
 Faster across the board with the same strictly 8-bit or higher architecture
 (internally `F03`):
