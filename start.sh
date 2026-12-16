@@ -27,6 +27,16 @@ if [ -f .env ]; then
   done < .env
 fi
 
+# MODE=fast serves with the Hibana engine, still 8-bit or higher (README "Fast mode").
+if [ "${MODE:-standard}" = "fast" ]; then
+  exec ./tools/fast-mode.sh
+fi
+HIBANA_PID="$HOME/.cache/qwen4-fp8-hibana/hibana.pid"
+if [ -f "$HIBANA_PID" ] && kill -0 "$(cat "$HIBANA_PID")" 2>/dev/null; then
+  echo "start.sh: fast mode (Hibana) is running; ./tools/stop-fast.sh first" >&2
+  exit 1
+fi
+
 UTIL="${GPU_MEMORY_UTILIZATION:-0.60}"
 if [ "${ALLOW_HIGH_UTIL:-0}" != "1" ] && \
    awk -v u="$UTIL" 'BEGIN { exit !(u > 0.68) }'; then
